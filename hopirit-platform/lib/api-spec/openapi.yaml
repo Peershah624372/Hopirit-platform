@@ -1,0 +1,933 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: HOPIRIT - AI-Powered Disaster Coordination & Response Platform
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: incidents
+    description: Incident management
+  - name: agents
+    description: AI agent status
+  - name: resources
+    description: Resource management
+  - name: hazard-zones
+    description: Hazard zone management
+  - name: users
+    description: User management
+  - name: dashboard
+    description: Dashboard analytics
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /incidents:
+    get:
+      operationId: listIncidents
+      tags: [incidents]
+      summary: List all incidents
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, verified, active, resolved, false_alarm]
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [low, medium, high, critical]
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: List of incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+    post:
+      operationId: createIncident
+      tags: [incidents]
+      summary: Report a new incident
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentInput"
+      responses:
+        "201":
+          description: Incident created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+
+  /incidents/{id}:
+    get:
+      operationId: getIncident
+      tags: [incidents]
+      summary: Get incident by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Incident details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateIncident
+      tags: [incidents]
+      summary: Update incident
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentUpdate"
+      responses:
+        "200":
+          description: Updated incident
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+
+  /incidents/{id}/media:
+    post:
+      operationId: uploadIncidentMedia
+      tags: [incidents]
+      summary: Upload photo or video for an incident
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaInput"
+      responses:
+        "201":
+          description: Media uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaItem"
+
+  /incidents/nearby:
+    get:
+      operationId: getNearbyIncidents
+      tags: [incidents]
+      summary: Get incidents near GPS coordinates
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lng
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: radiusKm
+          in: query
+          schema:
+            type: number
+            default: 10
+      responses:
+        "200":
+          description: Nearby incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+
+  /agents:
+    get:
+      operationId: listAgents
+      tags: [agents]
+      summary: List all AI agents and their status
+      responses:
+        "200":
+          description: List of agents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Agent"
+
+  /agents/{id}/run:
+    post:
+      operationId: runAgent
+      tags: [agents]
+      summary: Trigger an agent run
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentRunInput"
+      responses:
+        "200":
+          description: Agent run result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentRunResult"
+
+  /resources:
+    get:
+      operationId: listResources
+      tags: [resources]
+      summary: List all resources
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [available, deployed, unavailable]
+      responses:
+        "200":
+          description: List of resources
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Resource"
+    post:
+      operationId: createResource
+      tags: [resources]
+      summary: Add a resource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceInput"
+      responses:
+        "201":
+          description: Resource created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+
+  /resources/{id}:
+    patch:
+      operationId: updateResource
+      tags: [resources]
+      summary: Update resource status or location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceUpdate"
+      responses:
+        "200":
+          description: Updated resource
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+
+  /hazard-zones:
+    get:
+      operationId: listHazardZones
+      tags: [hazard-zones]
+      summary: List all hazard zones
+      responses:
+        "200":
+          description: List of hazard zones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HazardZone"
+    post:
+      operationId: createHazardZone
+      tags: [hazard-zones]
+      summary: Create a hazard zone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HazardZoneInput"
+      responses:
+        "201":
+          description: Hazard zone created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HazardZone"
+
+  /hazard-zones/{id}:
+    patch:
+      operationId: updateHazardZone
+      tags: [hazard-zones]
+      summary: Update a hazard zone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HazardZoneUpdate"
+      responses:
+        "200":
+          description: Updated hazard zone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HazardZone"
+    delete:
+      operationId: deleteHazardZone
+      tags: [hazard-zones]
+      summary: Delete a hazard zone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users/responders
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [users]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResult"
+        "401":
+          description: Invalid credentials
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [users]
+      summary: Get current user from session
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [users]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard stats summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/heatmap:
+    get:
+      operationId: getHeatmapData
+      tags: [dashboard]
+      summary: Get incident heatmap data points
+      responses:
+        "200":
+          description: Heatmap data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HeatmapPoint"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent activity feed
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Incident:
+      type: object
+      required: [id, title, type, severity, status, reportedAt, lat, lng, address, reportedBy]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        type:
+          type: string
+          enum: [fire, flood, earthquake, medical, chemical, infrastructure, other]
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        status:
+          type: string
+          enum: [pending, verified, active, resolved, false_alarm]
+        lat:
+          type: number
+        lng:
+          type: number
+        address:
+          type: string
+        reportedBy:
+          type: string
+        reportedAt:
+          type: string
+        verifiedAt:
+          type: ["string", "null"]
+        resolvedAt:
+          type: ["string", "null"]
+        affectedCount:
+          type: ["integer", "null"]
+        priorityScore:
+          type: ["number", "null"]
+        assignedResources:
+          type: array
+          items:
+            type: string
+        mediaUrls:
+          type: array
+          items:
+            type: string
+        mediaTypes:
+          type: array
+          items:
+            type: string
+
+    IncidentInput:
+      type: object
+      required: [title, type, severity, lat, lng, address, reportedBy]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [fire, flood, earthquake, medical, chemical, infrastructure, other]
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        lat:
+          type: number
+        lng:
+          type: number
+        address:
+          type: string
+        reportedBy:
+          type: string
+        affectedCount:
+          type: integer
+        mediaUrls:
+          type: array
+          items:
+            type: string
+        mediaTypes:
+          type: array
+          items:
+            type: string
+
+    IncidentUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, verified, active, resolved, false_alarm]
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        description:
+          type: string
+        assignedResources:
+          type: array
+          items:
+            type: string
+        affectedCount:
+          type: integer
+        priorityScore:
+          type: number
+
+    MediaInput:
+      type: object
+      required: [url, mediaType]
+      properties:
+        url:
+          type: string
+        mediaType:
+          type: string
+          enum: [photo, video]
+        caption:
+          type: string
+
+    MediaItem:
+      type: object
+      required: [id, incidentId, url, mediaType, uploadedAt]
+      properties:
+        id:
+          type: integer
+        incidentId:
+          type: integer
+        url:
+          type: string
+        mediaType:
+          type: string
+        caption:
+          type: ["string", "null"]
+        uploadedAt:
+          type: string
+
+    Agent:
+      type: object
+      required: [id, name, description, status, lastRun]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [active, idle, running, error]
+        lastRun:
+          type: ["string", "null"]
+        lastResult:
+          type: ["string", "null"]
+        incidentsProcessed:
+          type: integer
+        alertsGenerated:
+          type: integer
+
+    AgentRunInput:
+      type: object
+      properties:
+        incidentId:
+          type: ["integer", "null"]
+
+    AgentRunResult:
+      type: object
+      required: [agentId, success, message, runAt]
+      properties:
+        agentId:
+          type: string
+        success:
+          type: boolean
+        message:
+          type: string
+        runAt:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+
+    Resource:
+      type: object
+      required: [id, name, type, status, quantity]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [personnel, vehicle, medical, equipment, shelter, communication]
+        status:
+          type: string
+          enum: [available, deployed, unavailable]
+        quantity:
+          type: integer
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+        location:
+          type: ["string", "null"]
+        assignedTo:
+          type: ["integer", "null"]
+        contact:
+          type: ["string", "null"]
+
+    ResourceInput:
+      type: object
+      required: [name, type, quantity]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [personnel, vehicle, medical, equipment, shelter, communication]
+        quantity:
+          type: integer
+        lat:
+          type: number
+        lng:
+          type: number
+        location:
+          type: string
+        contact:
+          type: string
+
+    ResourceUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [available, deployed, unavailable]
+        quantity:
+          type: integer
+        lat:
+          type: number
+        lng:
+          type: number
+        location:
+          type: string
+        assignedTo:
+          type: ["integer", "null"]
+
+    HazardZone:
+      type: object
+      required: [id, name, type, level, centerLat, centerLng, radiusKm, active]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [flood, fire, chemical, structural, evacuation]
+        level:
+          type: string
+          enum: [watch, warning, emergency]
+        centerLat:
+          type: number
+        centerLng:
+          type: number
+        radiusKm:
+          type: number
+        active:
+          type: boolean
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    HazardZoneInput:
+      type: object
+      required: [name, type, level, centerLat, centerLng, radiusKm]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [flood, fire, chemical, structural, evacuation]
+        level:
+          type: string
+          enum: [watch, warning, emergency]
+        centerLat:
+          type: number
+        centerLng:
+          type: number
+        radiusKm:
+          type: number
+        description:
+          type: string
+
+    HazardZoneUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        level:
+          type: string
+          enum: [watch, warning, emergency]
+        active:
+          type: boolean
+        radiusKm:
+          type: number
+        description:
+          type: string
+
+    User:
+      type: object
+      required: [id, name, email, role, isActive]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, coordinator, responder, analyst, citizen]
+        isActive:
+          type: boolean
+        phone:
+          type: ["string", "null"]
+        department:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    UserInput:
+      type: object
+      required: [name, email, role, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, coordinator, responder, analyst, citizen]
+        password:
+          type: string
+        phone:
+          type: string
+        department:
+          type: string
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    LoginResult:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+
+    DashboardSummary:
+      type: object
+      required: [totalIncidents, activeIncidents, criticalIncidents, pendingIncidents, resolvedToday, totalResources, deployedResources, activeHazardZones, activeCitizens, responseTimeAvgMin]
+      properties:
+        totalIncidents:
+          type: integer
+        activeIncidents:
+          type: integer
+        criticalIncidents:
+          type: integer
+        pendingIncidents:
+          type: integer
+        resolvedToday:
+          type: integer
+        totalResources:
+          type: integer
+        deployedResources:
+          type: integer
+        activeHazardZones:
+          type: integer
+        activeCitizens:
+          type: integer
+        responseTimeAvgMin:
+          type: number
+        incidentsByType:
+          type: object
+          additionalProperties:
+            type: integer
+        incidentsBySeverity:
+          type: object
+          additionalProperties:
+            type: integer
+
+    HeatmapPoint:
+      type: object
+      required: [lat, lng, weight, type]
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+        weight:
+          type: number
+        type:
+          type: string
+        incidentId:
+          type: ["integer", "null"]
+
+    ActivityItem:
+      type: object
+      required: [id, type, message, timestamp]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [incident_reported, incident_verified, incident_resolved, resource_deployed, hazard_created, agent_alert]
+        message:
+          type: string
+        timestamp:
+          type: string
+        incidentId:
+          type: ["integer", "null"]
+        severity:
+          type: ["string", "null"]

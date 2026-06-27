@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+out/
+.output/
+
+# TypeScript
+*.tsbuildinfo
+
+# Generated files (regenerate via `pnpm generate` in lib/api-spec)
+lib/api-client-react/src/generated/
+lib/api-zod/src/generated/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Vite
+.vite/
+
+# Drizzle migrations (keep if you version-control them; remove this line if so)
+# lib/db/migrations/
+
+# Replit
+.replit-artifact/
+.replit
+replit.nix
